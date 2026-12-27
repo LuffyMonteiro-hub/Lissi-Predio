@@ -121,6 +121,43 @@
     background:#fffaf0;color:var(--vinho-escuro);font-size:13px;min-height:38px;
   }
   .painel .acoes button.principal{background:var(--vinho);color:var(--creme);border-color:var(--vinho)}
+  /* ---------- lista (teste de cardápio: busca + categorias) ---------- */
+  .lista-overlay{
+    position:fixed;z-index:30;right:12px;top:calc(12px + env(safe-area-inset-top,0px));
+    bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+    width:min(420px,calc(100vw - 24px));display:none;flex-direction:column;
+    background:var(--painel);border:1px solid var(--linha);border-radius:18px;
+    box-shadow:0 18px 48px rgba(74,16,25,.35);backdrop-filter:blur(10px);overflow:hidden;
+  }
+  .lista-overlay.aberta{display:flex}
+  .lista-cabeca{padding:14px 16px 10px;border-bottom:1px solid var(--linha);position:relative}
+  .lista-cabeca h2{margin:0 34px 2px 0;font-size:20px;color:var(--vinho-escuro);font-weight:600}
+  .lista-cabeca p{margin:0 0 10px;font-size:12.5px;color:var(--dourado);font-style:italic}
+  .lista-cabeca .fechar{position:absolute;top:8px;right:8px;width:36px;height:36px;border:none;border-radius:50%;background:transparent;color:var(--vinho);font-size:19px}
+  .lista-busca{
+    width:100%;font-family:inherit;font-size:16px;color:var(--texto);
+    padding:10px 14px;border-radius:999px;border:1.5px solid var(--dourado);
+    background:#fffaf0;outline:none;
+  }
+  .lista-busca:focus{border-color:var(--vinho)}
+  .lista-corpo{overflow:auto;padding:0 10px 14px;-webkit-overflow-scrolling:touch}
+  .lista-corpo h3{
+    position:sticky;top:0;z-index:1;margin:0;padding:12px 6px 6px;font-size:13px;
+    letter-spacing:.07em;text-transform:uppercase;color:var(--vinho);
+    background:linear-gradient(rgba(247,240,227,.98),rgba(247,240,227,.92));
+  }
+  .lista-corpo h3 small{letter-spacing:0;text-transform:none;color:var(--dourado);font-style:italic}
+  .lista-item{
+    width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;
+    text-align:left;padding:9px 12px;margin:0 0 6px;border-radius:12px;min-height:46px;
+    border:1px solid var(--linha);background:#fffaf0;color:var(--vinho-escuro);font-size:14.5px;
+  }
+  .lista-item small{display:block;font-size:11.5px;color:var(--dourado);font-style:italic;margin-top:1px}
+  .lista-item .nv{flex:none;font-size:11px;background:var(--vinho);color:var(--creme);border-radius:999px;padding:2px 8px}
+  .lista-item.vazio{opacity:.62}
+  .lista-item:active{background:var(--vinho);color:var(--creme)}
+  .lista-vazia{padding:18px 8px;font-size:14px;font-style:italic;color:var(--vinho)}
+  .vistas button.zoom{width:38px;padding:8px 0;font-size:16px;line-height:1}
   @media (min-width:641px){
     .painel.foco{top:158px;bottom:auto;max-height:calc(100dvh - 248px);width:min(330px,calc(100vw - 84px))}
   }
@@ -188,7 +225,7 @@
     .hud-topo{max-width:calc(100vw - 78px)}
     .selos .selo:nth-child(2){display:none}
     .painel{
-      bottom:calc(116px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+      bottom:calc(152px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
       max-height:38dvh;padding:12px 14px 10px;
     }
     .painel h2{font-size:19px}
@@ -210,7 +247,9 @@
     .painel .lista button{min-height:40px;padding:6px 11px;font-size:13.5px}
     .dica{display:none}
     .trilho{right:6px;gap:3px}
-    .trilho button{width:54px;min-height:38px}
+    .trilho button{width:46px;min-height:36px;font-size:12px}
+    .vistas{max-width:calc(100vw - 64px)}
+    .lista-overlay{left:8px;right:8px;width:auto}
     .rotulo-agente{font-size:11.5px;padding:3px 6px 3px 9px}
     .rotulo-agente .longo{display:none}
     .rotulo-agente .curto{display:inline}
@@ -239,12 +278,26 @@
 <nav class="trilho" id="trilho" aria-label="Andares do prédio"></nav>
 
 <div class="vistas" id="vistas">
-  <button type="button" data-vista="geral" class="ativo">Vista geral</button>
-  <button type="button" data-vista="focar">Focar um andar</button>
-  <button type="button" data-vista="terreo">Térreo · Lissiê</button>
+  <button type="button" data-vista="geral" class="ativo">Geral</button>
+  <button type="button" data-vista="focar">Focar andar</button>
+  <button type="button" data-vista="lista">Lista</button>
+  <button type="button" data-vista="terreo">Térreo</button>
   <button type="button" data-vista="terraco">Terraço</button>
+  <button type="button" data-vista="nomes" aria-pressed="false">Nomes: por andar</button>
   <button type="button" data-vista="girar" aria-pressed="true">Girar: ligado</button>
+  <button type="button" data-vista="zoom-mais" class="zoom" aria-label="Aproximar">+</button>
+  <button type="button" data-vista="zoom-menos" class="zoom" aria-label="Afastar">−</button>
 </div>
+
+<section class="lista-overlay" id="listaOverlay" aria-label="Lista de agentes por andar">
+  <div class="lista-cabeca">
+    <button type="button" class="fechar" id="fecharLista" aria-label="Fechar lista">×</button>
+    <h2>Agentes por andar</h2>
+    <p>busca + categorias — o mesmo padrão que vai pros cardápios</p>
+    <input class="lista-busca" id="buscaAgente" type="search" placeholder="Buscar agente ou função…" autocomplete="off">
+  </div>
+  <div class="lista-corpo" id="listaCorpo"></div>
+</section>
 
 <div id="nomeDestaque" aria-live="polite"><strong></strong><span></span></div>
 <section class="painel" id="painel" aria-live="polite"></section>
@@ -385,14 +438,14 @@ sol.castShadow=!leve;
 var sombraRes=1024;
 sol.shadow.mapSize.set(sombraRes,sombraRes);
 sol.shadow.camera.left=-32;sol.shadow.camera.right=32;
-sol.shadow.camera.top=42;sol.shadow.camera.bottom=-6;
+sol.shadow.camera.top=48;sol.shadow.camera.bottom=-6;
 sol.shadow.camera.near=8;sol.shadow.camera.far=150;
 sol.shadow.bias=-0.0006;sol.shadow.radius=4;
 scene.add(sol);
 var contra=new THREE.DirectionalLight(0xd9a0b0,0.55);
 contra.position.set(-30,20,-34);scene.add(contra);
 var luzTerreo=new THREE.PointLight(0xffc98a,55,26,1.8);luzTerreo.position.set(0,2.4,3.5);scene.add(luzTerreo);
-var luzTerraco=new THREE.PointLight(0xffd9a0,80,34,1.8);luzTerraco.position.set(0,33,2);scene.add(luzTerraco);
+var luzTerraco=new THREE.PointLight(0xffd9a0,80,34,1.8);luzTerraco.position.set(0,37,2);scene.add(luzTerraco);
 /* luz de destaque do agente sob o mouse / selecionado */
 var luzDestaque=new THREE.PointLight(0xffd9a0,0,11,1.6);scene.add(luzDestaque);
 
@@ -565,9 +618,9 @@ function poste(x,z){
 
 /* ================= o prédio ================= */
 /* prédio bem mais largo/profundo e andares mais altos: agente nenhum apertado */
-var LARG=19,PROF=12.5,ALT_TERREO=3.5,ALT_ANDAR=2.9;
+var LARG=21,PROF=13,ALT_TERREO=4.0,ALT_ANDAR=3.35;
 function baseDoAndar(n){ return n===0?0:ALT_TERREO+(n-1)*ALT_ANDAR; }
-var BASE_TERRACO=ALT_TERREO+9*ALT_ANDAR; /* 29.6 */
+var BASE_TERRACO=ALT_TERREO+9*ALT_ANDAR; /* 34.15 */
 var DESLOC_FOCO=5.5; /* quanto o andar focado desliza p/ frente, isolado dos outros */
 var predio=new THREE.Group();scene.add(predio);
 var andarGrupos={}; /* grupo de cada andar (desliza no modo foco) */
@@ -634,10 +687,10 @@ function construirAndar(n){
   var placa=planoTex(placaTex,1.15,1.15,-(LARG/2-0.1),base+alt-0.85,PROF/2+0.16,g,true);
   placa.userData.acao={tipo:'andar',nivel:n};clicaveis.push(placa);
   if(!ocupado&&n>0){
-    var aviso=planoTex(texRotulo('andar vazio','aguardando promoção'),3.6,1.2,0,base+1.5,1.8,g,true);
+    var aviso=planoTex(texRotulo('andar vazio','aguardando promoção'),3.6,1.2,0,base+1.85,1.8,g,true);
     aviso.userData.acao={tipo:'andar',nivel:n};clicaveis.push(aviso);
     /* mesas vazias esperando, bem espaçadas */
-    [-4.6,0,4.6].forEach(function(x){
+    [-5.4,0,5.4].forEach(function(x){
       caixa(1.5,0.09,0.75,M.madeira,x,base+0.78,1.8,g);
       caixa(0.09,0.75,0.65,M.vinhoEscuro,x-0.65,base+0.4,1.8,g);
       caixa(0.09,0.75,0.65,M.vinhoEscuro,x+0.65,base+0.4,1.8,g);
@@ -737,12 +790,12 @@ function posicionarAgentes(){
       var resto=lista.length-fileiras.reduce(function(s,q){return s+q;},0);
       fileiras.push(Math.min(3,Math.ceil(resto/(nFileiras-f0))));
     }
-    var zs=nFileiras===1?[2.6]:nFileiras===2?[3.9,0.5]:[4.3,1.4,-1.5];
+    var zs=nFileiras===1?[2.8]:nFileiras===2?[4.2,0.4]:[4.6,1.2,-2.2];
     var idx=0;
     fileiras.forEach(function(qtd,f){
       var z=zs[f];
-      var esp=qtd>1?6.4:0; /* 6,4 de distância entre vizinhos: etiqueta nunca encosta */
-      var desloc=f%2===1?1.8:(nFileiras===3&&f===2?-1.8:0); /* fileiras desencontradas */
+      var esp=qtd>1?6.4:0; /* 6,4 entre vizinhos: etiqueta nunca encosta */
+      var desloc=f%2===1?1.7:(nFileiras===3&&f===2?-1.7:0); /* fileiras desencontradas */
       for(var i=0;i<qtd;i++,idx++){
         var a=lista[idx],x=(qtd>1?(i-(qtd-1)/2)*esp:0)+desloc;
         var fig=figura({roupa:ROUPA_NIVEL[nivel]||0xe8dcc0,nivel:nivel,
@@ -753,7 +806,7 @@ function posicionarAgentes(){
         grupo.add(fig);
         mesaComTela(x,base+0.06,z+1.0,grupo);
         var rot=etiquetaHTML(a.nome,String(nivel),nivel,a,function(ag){return function(){mostraAgente(ag);};}(a));
-        rot.position.set(x,base+2.45+f*0.14,z);grupo.add(rot);
+        rot.position.set(x,base+2.68+f*0.2,z);grupo.add(rot);
         a._etiqueta=etiquetas[etiquetas.length-1].el;
         a._etiqueta.classList.add('fileira'+f);
         var anel=new THREE.Mesh(new THREE.RingGeometry(0.72,0.88,32),
@@ -771,7 +824,7 @@ function posicionarAgentes(){
       }
     });
     /* plantas nos cantos p/ o andar largo não parecer vazio */
-    [-8.1,8.1].forEach(function(x){
+    [-9.1,9.1].forEach(function(x){
       caixaRedonda(1.05,0.55,1.05,0.07,M.vinho,x,base+0.34,4.6,grupo);
       var arbusto=new THREE.Mesh(new THREE.SphereGeometry(0.62,14,12),M.verde);
       arbusto.position.set(x,base+0.95,4.6);arbusto.castShadow=true;grupo.add(arbusto);
@@ -962,7 +1015,7 @@ var QTD_PART=420,posPart=new Float32Array(QTD_PART*3),velPart=[];
 for(var pi=0;pi<QTD_PART;pi++){
   var ang=Math.random()*Math.PI*2,raio=8+Math.random()*16;
   posPart[pi*3]=Math.cos(ang)*raio;
-  posPart[pi*3+1]=Math.random()*37;
+  posPart[pi*3+1]=Math.random()*40;
   posPart[pi*3+2]=Math.sin(ang)*raio;
   velPart.push(0.14+Math.random()*0.3);
 }
@@ -982,14 +1035,14 @@ controls.autoRotate=!reduzMovimento&&!leve;controls.autoRotateSpeed=0.55;
 
 function distanciaGeral(){
   var asp=window.innerWidth/window.innerHeight;
-  return asp<0.75?68:asp<1.1?62:56;
+  return asp<0.75?74:asp<1.1?68:64;
 }
 function distanciaFoco(){
   var asp=window.innerWidth/window.innerHeight;
-  return asp<0.75?36:asp<1.1?30:26;
+  return asp<0.75?31:asp<1.1?30:26;
 }
 var VISTAS={
-  geral:function(){var d=distanciaGeral();return{pos:new THREE.Vector3(d*0.38+1.3,23.5,d*0.92),alvo:new THREE.Vector3(1.3,14.6,0)};},
+  geral:function(){var d=distanciaGeral();return{pos:new THREE.Vector3(d*0.36+1.3,26,d*0.93),alvo:new THREE.Vector3(1.3,17.2,0)};},
   terreo:function(){var d=distanciaFoco(),dy=window.innerWidth<641?-1.6:0;return{pos:new THREE.Vector3(d*0.34,4.6+dy*0.55,DESLOC_FOCO+d*0.94),alvo:new THREE.Vector3(0,1.9+dy,DESLOC_FOCO+0.8)};},
   terraco:function(){var d=distanciaFoco(),dy=window.innerWidth<641?-1.8:0;return{pos:new THREE.Vector3(d*0.42,BASE_TERRACO+7.5+dy*0.55,DESLOC_FOCO+d*0.9),alvo:new THREE.Vector3(0,BASE_TERRACO+1.4+dy,DESLOC_FOCO)};}
 };
@@ -1001,12 +1054,27 @@ function voarPara(pos,alvo,dur){ acorda();
 function irParaVista(nome){
   var v=VISTAS[nome]();voarPara(v.pos,v.alvo,1.35);
   document.querySelectorAll('#vistas button[data-vista]').forEach(function(b){
-    if(b.dataset.vista!=='girar')b.classList.toggle('ativo',b.dataset.vista===nome);
+    if(['geral','terreo','terraco'].indexOf(b.dataset.vista)>=0)b.classList.toggle('ativo',b.dataset.vista===nome);
   });
 }
 var v0=VISTAS.geral();
 camera.position.copy(v0.pos);controls.target.copy(v0.alvo);
 
+var nomesTodos=window.innerWidth>640;
+var btnNomes=document.querySelector('[data-vista="nomes"]');
+function atualizaNomes(){
+  btnNomes.textContent='Nomes: '+(nomesTodos?'todos':'por andar');
+  btnNomes.setAttribute('aria-pressed',String(nomesTodos));
+  btnNomes.classList.toggle('ativo',nomesTodos);
+}
+atualizaNomes();
+function zoomManual(fator){
+  voo=null;controls.autoRotate=false;atualizaGirar();
+  var desloc=camera.position.clone().sub(controls.target);
+  var novo=Math.max(8,Math.min(110,desloc.length()*fator));
+  camera.position.copy(controls.target).add(desloc.normalize().multiplyScalar(novo));
+  acorda();
+}
 var btnGirar=document.querySelector('[data-vista="girar"]');
 function atualizaGirar(){
   btnGirar.textContent='Girar: '+(controls.autoRotate?'ligado':'desligado');
@@ -1017,6 +1085,10 @@ atualizaGirar();
 document.getElementById('vistas').addEventListener('click',function(e){
   var b=e.target.closest('button');if(!b)return;
   if(b.dataset.vista==='girar'){controls.autoRotate=!controls.autoRotate;girarManual=controls.autoRotate;atualizaGirar();return;}
+  if(b.dataset.vista==='nomes'){nomesTodos=!nomesTodos;atualizaNomes();acorda();return;}
+  if(b.dataset.vista==='zoom-mais'){zoomManual(0.8);return;}
+  if(b.dataset.vista==='zoom-menos'){zoomManual(1.25);return;}
+  if(b.dataset.vista==='lista'){abreLista();return;}
   controls.autoRotate=false;atualizaGirar();
   if(b.dataset.vista==='focar'){mostraEscolhaAndar();return;}
   if(b.dataset.vista==='geral'){defineFoco(null);irParaVista('geral');mostraInicio();marcaTrilho(null);return;}
@@ -1085,8 +1157,9 @@ function mostraInicio(){
     '<h2>O prédio da empresa</h2>'+
     '<p class="funcao">25 agentes, 10 níveis, um terraço esperando</p>'+
     '<p>Cada agente tem <b>etiqueta com nome e nível</b> — toque nela para identificar. O <b>térreo</b> é a Lissiê da Giovana, com a Mel; o mais alto hoje é o <b>nível 6</b>. Andares 4, 7, 8 e 9 esperam promoção por entrega verificada.</p>'+
-    '<p>Para ver um andar de perto, toque em <b>Focar um andar</b> ou num número do trilho: ele sai do prédio e a lista lateral leva direto a cada agente.</p>'+
-    '<div class="acoes"><button type="button" class="principal" id="btnFocarInicio">Focar um andar</button></div>'+
+    '<p>No celular os nomes aparecem <b>um andar por vez</b> para não apertar — toque num número do trilho ou em <b>Focar andar</b>. Quer todos de uma vez? Botão <b>Nomes</b>, ou a <b>Lista</b> com busca, no padrão dos futuros cardápios.</p>'+
+    '<div class="acoes"><button type="button" class="principal" id="btnFocarInicio">Focar um andar</button>'+
+    '<button type="button" id="btnListaInicio">Ver como lista</button></div>'+
     '<details><summary>Realismo aplicado (as 12 palavras)</summary>'+
     'Ruído procedural e normais (bump) na pedra creme; rugosidade PBR variada por material; '+
     'oclusão de ambiente no pé das paredes e sob cada agente; HDRI de ambiente para os reflexos; '+
@@ -1096,6 +1169,7 @@ function mostraInicio(){
     '<p class="frase">“'+FRASES[6]+'”</p>';
   ligaFechar();
   document.getElementById('btnFocarInicio').addEventListener('click',mostraEscolhaAndar);
+  document.getElementById('btnListaInicio').addEventListener('click',abreLista);
 }
 function sairDoFoco(){
   defineFoco(null);limpaSelecao();marcaTrilho(null);
@@ -1167,8 +1241,8 @@ function mostraAndar(nivel){
   var base=baseDoAndar(nivel),d=distanciaFoco();
   /* no celular o andar focado fica na metade de cima, livre do painel/lista */
   var deslocY=window.innerWidth<641?-2.1:0;
-  voarPara(new THREE.Vector3(d*0.36,base+4.6+deslocY*0.55,DESLOC_FOCO+d*0.93),
-           new THREE.Vector3(0,base+1.25+deslocY,DESLOC_FOCO+1.2),1.2);
+  voarPara(new THREE.Vector3(d*(window.innerWidth<641?0.2:0.36),base+4.6+deslocY*0.55,DESLOC_FOCO+d*0.93),
+           new THREE.Vector3(window.innerWidth<641?1.1:0,base+1.25+deslocY,DESLOC_FOCO+1.2),1.2);
   var corpo='<span class="nivel">modo foco · andar '+nivel+' · '+NIVEL_NOME[nivel]+'</span>'+
     '<h2>'+(lista.length?lista.length+(lista.length===1?' agente':' agentes')+' neste andar':'Andar vazio')+'</h2>';
   if(lista.length){
@@ -1220,6 +1294,55 @@ function mostraTerraco(){
   ligaFechar();
   document.getElementById('btnSairFoco').addEventListener('click',sairDoFoco);
 }
+
+/* ================= lista com busca (teste p/ cardápios) ================= */
+var listaOverlay=document.getElementById('listaOverlay');
+var listaCorpo=document.getElementById('listaCorpo');
+var buscaAgente=document.getElementById('buscaAgente');
+function semAcento(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function montaLista(){
+  var termo=semAcento(buscaAgente.value.trim());
+  var ordem=[10,9,8,7,6,5,4,3,2,1,0],html='',achou=0;
+  ordem.forEach(function(nivel){
+    var itens=[];
+    if(nivel===10)itens=[{rotulo:'Terraço',sub:'vazio — nenhum agente chegou ainda',nv:'nv 10',acao:'terraco',vazio:true}];
+    else if(nivel===0)itens=[
+      {rotulo:'Giovana',sub:'confeiteira — a dona da Lissiê',nv:'térreo',acao:'terreo'},
+      {rotulo:'Mel',sub:'mascote oficial chibi v2',nv:'térreo',acao:'terreo'}];
+    else{
+      var lista=AGENTES.filter(function(a){return a.nivel===nivel;});
+      if(!lista.length)itens=[{rotulo:'Andar vazio',sub:'aguardando promoção por entrega',nv:'nv '+nivel,acao:'andar',nivel:nivel,vazio:true}];
+      else itens=lista.map(function(a){return{rotulo:a.nome,sub:a.funcao,nv:'nv '+a.nivel,acao:'agente',agente:a};});
+    }
+    itens=itens.filter(function(it){return !termo||semAcento(it.rotulo+' '+it.sub).indexOf(termo)>=0;});
+    if(!itens.length)return;
+    achou+=itens.length;
+    var titulo=nivel===10?'Terraço':nivel===0?'Térreo · Lissiê':'Andar '+nivel;
+    html+='<h3>'+titulo+' <small>'+(nivel===0?'feito à mão':NIVEL_NOME[nivel])+'</small></h3>';
+    itens.forEach(function(it){
+      var ref=it.acao==='agente'?AGENTES.indexOf(it.agente):(it.nivel||'');
+      html+='<button type="button" class="lista-item'+(it.vazio?' vazio':'')+'" data-acao="'+it.acao+'" data-ref="'+ref+'">'+
+        '<span>'+esc(it.rotulo)+'<small>'+esc(it.sub)+'</small></span><span class="nv">'+it.nv+'</span></button>';
+    });
+  });
+  listaCorpo.innerHTML=achou?html:'<p class="lista-vazia">Ninguém com esse nome no prédio. Tenta “editor”, “vídeo” ou “custos”.</p>';
+  listaCorpo.querySelectorAll('.lista-item').forEach(function(b){
+    b.addEventListener('click',function(){
+      fechaLista();controls.autoRotate=false;atualizaGirar();
+      if(b.dataset.acao==='agente')mostraAgente(AGENTES[Number(b.dataset.ref)]);
+      else if(b.dataset.acao==='andar')mostraAndar(Number(b.dataset.ref));
+      else if(b.dataset.acao==='terreo'){defineFoco(0);irParaVista('terreo');mostraTerreo();}
+      else{defineFoco(10);irParaVista('terraco');mostraTerraco();}
+    });
+  });
+}
+function abreLista(){montaLista();listaOverlay.classList.add('aberta');acorda();}
+function fechaLista(){listaOverlay.classList.remove('aberta');acorda();}
+document.getElementById('fecharLista').addEventListener('click',fechaLista);
+buscaAgente.addEventListener('input',montaLista);
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){fechaLista();painel.style.display='none';limpaSelecao();}
+});
 
 /* ================= trilho de andares ================= */
 var trilho=document.getElementById('trilho');
@@ -1325,7 +1448,7 @@ function anima(){
       for(var i=0;i<QTD_PART;i++){
         pos[i*3+1]+=velPart[i]*dt;
         pos[i*3]+=Math.sin(t*0.6+i)*dt*0.12;
-        if(pos[i*3+1]>37)pos[i*3+1]=0;
+        if(pos[i*3+1]>40)pos[i*3+1]=0;
       }
       geoPart.attributes.position.needsUpdate=true;
     }
@@ -1360,37 +1483,37 @@ function anima(){
       else if(focoNivel!==null){mostrar=et.nivel===focoNivel&&deFrente;mini=false;}
       else{
         var wp=et.obj.getWorldPosition(_vTmp);
-        var perto=et.nivel===andarPerto&&camera.position.distanceTo(wp)<38;
-        mostrar=deFrente;mini=!perto;
+        var perto=et.nivel===andarPerto&&camera.position.distanceTo(wp)<88;
+        mostrar=deFrente&&(nomesTodos||perto);mini=!perto;
       }
       et.el.classList.toggle('oculto',!mostrar);
       et.el.classList.toggle('mini',mini);
-      if(mostrar&&mini){
+      if(mostrar&&(mini||focoNivel!==null)){
         var p=et.obj.getWorldPosition(new THREE.Vector3()).project(camera);
         var w=et.el.offsetWidth,h=et.el.offsetHeight;
-        var baseMargem=et.el.classList.contains('fileira2')?-18:(et.el.classList.contains('fileira1')?-9:0);
+        var baseMargem=mini?(et.el.classList.contains('fileira2')?-18:(et.el.classList.contains('fileira1')?-9:0)):0;
         var topo=(1-p.y)/2*window.innerHeight-1.12*h+baseMargem;
-        itensMini.push({el:et.el,esq:(p.x+1)/2*window.innerWidth-w/2,larg:w,alt:h,topo:topo,topoBase:topo});
-      }else if(!mini){
+        itensMini.push({el:et.el,esq:(p.x+1)/2*window.innerWidth-w/2,larg:w,alt:h,topo:topo,topoBase:topo,baseMargem:baseMargem,fixo:!!destaque});
+      }else{
         et.el.style.marginTop='';
       }
     });
     /* anti-sobreposição real das etiquetas compactas: empurra p/ baixo quem cobre a vizinha */
     itensMini.sort(function(a,b){return a.topo-b.topo;});
-    for(var passada=0;passada<4;passada++){
+    for(var passada=0;passada<6;passada++){
       for(var ii=0;ii<itensMini.length;ii++){
         var it=itensMini[ii];
+        if(it.fixo)continue;
         for(var jj=0;jj<ii;jj++){
           var outro=itensMini[jj];
           var sobreX=it.esq<outro.esq+outro.larg+2&&it.esq+it.larg+2>outro.esq;
           var sobreY=it.topo<outro.topo+outro.alt+2&&it.topo+it.alt+2>outro.topo;
-          if(sobreX&&sobreY)it.topo=Math.min(outro.topo+outro.alt+2,it.topoBase+34);
+          if(sobreX&&sobreY)it.topo=Math.min(outro.topo+outro.alt+2,it.topoBase+48);
         }
       }
     }
     itensMini.forEach(function(it){
-      var baseMargem=it.el.classList.contains('fileira2')?-18:(it.el.classList.contains('fileira1')?-9:0);
-      it.el.style.marginTop=(baseMargem+(it.topo-it.topoBase))+'px';
+      it.el.style.marginTop=(it.baseMargem+(it.topo-it.topoBase))+'px';
     });
     renderer.render(scene,camera);
     rotuloRenderer.render(scene,camera);
